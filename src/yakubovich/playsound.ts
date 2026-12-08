@@ -1,38 +1,48 @@
-import isOnVabePage from "./isvapage";
-import { ModState } from "./state";
+import { assets } from '@pulsesync/addon-sdk'
 
-let audioUnlocked = false;
-export function setAudioUnlocked(value: boolean) { audioUnlocked = value; }
-export function isAudioUnlocked() { return audioUnlocked; }
+import { settings } from '@/settings'
 
-export function playSpinSound(): HTMLAudioElement | null {
-    if (!audioUnlocked || !isOnVabePage()) return null;
+import { isOnVibePage } from './isVibePage'
 
-    let audio = document.getElementById("yakubovich-spin-sound") as HTMLAudioElement | null;
-    if (!audio) {
-        audio = document.createElement("audio");
-        audio.id = "yakubovich-spin-sound";
-        audio.preload = "auto";
-        document.body.appendChild(audio);
-    }
+let audioElement: HTMLAudioElement | null = null
+let audioUnlocked = false
 
-    const defaultSrc = `http://localhost:2007/assets/spin.mp3?name=yakubovich`;
-    const targetSrc = ModState.audioFile || defaultSrc;
-
-    if (audio.src !== targetSrc) {
-        audio.src = targetSrc;
-        audio.load();
-    }
-
-    audio.currentTime = 0;
-    audio.play().catch(() => {});
-    return audio;
+export function setAudioUnlocked(value: boolean): void {
+    audioUnlocked = value
 }
 
-export function stopSpinSound() {
-    const audio = document.getElementById("yakubovich-spin-sound") as HTMLAudioElement | null;
-    if (audio) {
-        audio.pause();
-        audio.currentTime = 0;
+export function playSpinSound(): HTMLAudioElement | null {
+    if (!audioUnlocked || !isOnVibePage()) return null
+
+    if (!audioElement) {
+        audioElement = new Audio()
+        audioElement.preload = 'auto'
+    }
+
+    const customSrc = settings.store.audioFile.trim()
+    const targetSrc = customSrc || assets.url('Assets/spin.mp3')
+
+    if (audioElement.src !== targetSrc) {
+        audioElement.src = targetSrc
+        audioElement.load()
+    }
+
+    audioElement.currentTime = 0
+    audioElement.play().catch(() => {})
+    return audioElement
+}
+
+export function stopSpinSound(): void {
+    if (audioElement) {
+        audioElement.pause()
+        audioElement.currentTime = 0
+    }
+}
+
+export function removeSpinSound(): void {
+    stopSpinSound()
+    if (audioElement) {
+        audioElement.src = ''
+        audioElement = null
     }
 }
